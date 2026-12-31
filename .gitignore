@@ -1,0 +1,20 @@
+# Framework only. Keep every unlisted file local, including new datasets,
+# captures, model files, runtime state, logs, archives and credentials.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/SKILL.md
+!/requirements.txt
+!/scripts/
+/scripts/*
+!/scripts/agent_tool.py
+!/scripts/collect_uia_data.py
+!/scripts/infer_client.py
+!/scripts/model.py
+!/scripts/native_input.py
+!/scripts/train_grounder.py
+!/tests/
+/tests/*
+!/tests/test_framework.py
