@@ -1,9 +1,12 @@
-# Framework only. Keep every unlisted file local, including new datasets,
-# captures, model files, runtime state, logs, archives and credentials.
+# Keep unlisted files local, including datasets, captures, training runs and credentials.
 /*
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/MODEL_CARD.md
+!/weights/
+/weights/*
+!/weights/micro_grounder_v3.pt
 !/LICENSE
 !/SKILL.md
 !/requirements.txt

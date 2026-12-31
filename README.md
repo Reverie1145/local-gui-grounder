@@ -2,7 +2,11 @@
 
 面向 Windows 桌面 Agent 的本地 GUI 定位与执行框架。调用方用文字描述控件，框架通过 Windows UI Automation 或本地视觉模型寻找目标。调用方可以先核对位置，再决定是否发送键鼠事件。
 
-**本仓库只发布框架源码。** 包含 MicroGrounder v3 未训练的网络结构、通用训练程序、定位接口、Win32 SendInput 驱动和 Agent 调用示例。无预训练权重、采集样本、专用任务实现或演示成果。可直接使用 UIA，视觉能力需要自行训练或提供兼容权重。
+**克隆仓库即可获得已训练的 MicroGrounder v3 通用定位模型。** 模型含 3,349,251 个参数，输入为 RGB 屏幕和中英文控件名称。可在 CPU 或 CUDA 上本地推理。安装依赖后无需额外下载权重或自行训练。
+
+[下载模型权重 · 13.54 MB](https://raw.githubusercontent.com/Reverie1145/local-gui-grounder/main/weights/micro_grounder_v3.pt) · [模型卡与 SHA-256](MODEL_CARD.md) · [网络结构](scripts/model.py) · [训练代码](scripts/train_grounder.py)
+
+公开内容包括框架源码与通用定位权重。训练样本、标注、任务专用模型和演示成果均未随仓库发布。
 
 ## 从只读查询开始
 
@@ -19,15 +23,16 @@ $env:PYTHONUTF8 = '1'
 & $py -m unittest discover -s tests -v
 ```
 
-首次运行时 `ckpt_exists` 和 `model_loaded` 均为 `false` 属于正常状态。测试使用模拟桌面和合成样本，不读取真实屏幕或注入输入。
+完整克隆后，`status` 应返回 `ckpt_exists: true`。模型在第一次视觉查询时加载，此前 `model_loaded` 为 `false`。离线测试会校验权重并运行 CPU 推理，使用模拟桌面和合成输入，不读取真实屏幕或注入输入。
 
 在已获授权的桌面上，可将下面的“设置”替换为当前可见的控件名称。`locate` 会读取屏幕，返回坐标或未命中状态，不点击控件。
 
 ```powershell
+& $py scripts/agent_tool.py locate --mode visual --target '设置'
 & $py scripts/agent_tool.py locate --mode uia --target '设置'
 ```
 
-| 定位模式 | 查找方式 | 无权重时 |
+| 定位模式 | 查找方式 | 权重文件缺失时 |
 | --- | --- | --- |
 | `uia` | 匹配桌面可访问性树中的控件名 | 可用 |
 | `visual` | 以屏幕和文本为输入，预测目标存在性与热图 | 返回 `missing_checkpoint` |
@@ -63,7 +68,7 @@ $env:PYTHONUTF8 = '1'
 & $py scripts/train_grounder.py --epochs 1 --train-pool 4 --val-pool 2 --train-samples 8 --val-samples 4 --batch-size 2 --out-dir checkpoints/smoke
 ```
 
-小规模配置仅用于检查流程。正式训练可运行 `& $py scripts/train_grounder.py`，默认保存至 `checkpoints/micro_grounder_best.pt`。若要使用 GPU，请安装与本机匹配的 PyTorch 版本。对显存有限的设备可降低 `--batch-size`。
+小规模配置仅用于检查流程。正式训练可运行 `& $py scripts/train_grounder.py`，默认保存至 `checkpoints/micro_grounder_best.pt`，与内置模型分开。若要切换到自训模型，请在子命令前传入 `--ckpt checkpoints/micro_grounder_best.pt`。若要使用 GPU，请安装与本机匹配的 PyTorch 版本。对显存有限的设备可降低 `--batch-size`。
 
 - 使用自有数据时，[采集器](scripts/collect_uia_data.py) 可在本机生成截图和 JSONL。训练时显式传入 `--real-jsonl data/raw/uia_samples.jsonl` 才会混入这些数据。
 - 通过 `& $py scripts/agent_tool.py --ckpt '路径\模型.pt' locate --mode visual --target '设置'` 指定可信权重。先在独立样本上检查误报与漏报，再决定是否接入真实操作。
@@ -71,6 +76,6 @@ $env:PYTHONUTF8 = '1'
 
 ## 许可
 
-本项目采用 [MITNC-1.0 · MIT + NO CLAUDE](LICENSE)。第 2 条明确排除 Anthropic 及条款定义的相关方，独立第三方为自己使用工具的情形见第 2(c) 条。再分发时请保留许可声明和排除条款。
+本项目的代码和模型权重均采用 [MITNC-1.0 · MIT + NO CLAUDE](LICENSE)。第 2 条明确排除 Anthropic 及条款定义的相关方，独立第三方为自己使用工具的情形见第 2(c) 条。再分发时请保留许可声明和排除条款。
 
 本仓库以源码可用（source-available）方式发布。该许可对授权对象有限制，不符合 [OSI 开源定义第 5 条](https://opensource.org/osd)。[上游许可版本](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE)

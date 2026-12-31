@@ -1,5 +1,6 @@
 """Offline framework checks. No desktop capture or input."""
 
+import hashlib
 import sys
 import unittest
 from pathlib import Path
@@ -87,6 +88,35 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(
             tool.image_diff_ratio(self.frame, Image.new("RGB", self.frame.size, "white")), 1
         )
+
+
+class BundledModelTests(unittest.TestCase):
+    def test_release_contents(self):
+        path = tool.DEFAULT_CKPT
+        self.assertEqual(
+            hashlib.sha256(path.read_bytes()).hexdigest(),
+            "b2c235bcba707ea27e0d767cde75f2ca76d6344b286274dcb1f488106599ef96",
+        )
+        ckpt = torch.load(path, map_location="cpu", weights_only=True)
+        config = {"img_w": 448, "img_h": 288, "base_c": 64, "text_dim": 256}
+        self.assertEqual(set(ckpt), set(config) | {"model_state"})
+        self.assertEqual({k: ckpt[k] for k in config}, config)
+        self.assertTrue(all(torch.isfinite(t).all() for t in ckpt["model_state"].values()))
+
+    def test_visual_query_offline(self):
+        app = tool.AgentRuntime(device="cpu")
+        rgb = Image.new("RGB", (448, 288), (48, 48, 48))
+        mon = dict(left=0, top=0, width=448, height=288)
+        with (
+            patch.object(tool, "grab_screen", return_value=(rgb, mon)),
+            patch.object(tool, "try_uia_fast_path", side_effect=AssertionError("unexpected UIA")),
+        ):
+            result = app.locate("设置", mode="visual", conf_thresh=0.0)
+        self.assertEqual(result["method"], "micro_grounder")
+        self.assertTrue(0 <= result["confidence"] <= 1)
+        x, y = result["coord_px"]
+        self.assertTrue(0 <= x < 448 and 0 <= y < 288)
+        self.assertEqual(sum(p.numel() for p in app.engine.model.parameters()), 3_349_251)
 
 
 class ModelTests(unittest.TestCase):

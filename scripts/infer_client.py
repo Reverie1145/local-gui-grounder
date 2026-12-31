@@ -19,6 +19,8 @@ import uiautomation as auto
 from model import MicroGrounder, encode_text
 from PIL import Image
 
+DEFAULT_CKPT = Path(__file__).resolve().parents[1] / "weights" / "micro_grounder_v3.pt"
+
 
 def grab_screen(monitor_idx: int = 1) -> tuple[Image.Image, dict[str, int]]:
     with mss.MSS() as sct:
@@ -190,7 +192,7 @@ class LocalGrounderEngine:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--ckpt", type=str, default="checkpoints/micro_grounder_best.pt")
+    parser.add_argument("--ckpt", type=str, default=str(DEFAULT_CKPT))
     parser.add_argument("--target", type=str, default="")
     parser.add_argument("--no-uia", action="store_true")
     parser.add_argument("--server", action="store_true", help="Run JSON-lines stdin/stdout loop")
@@ -198,7 +200,7 @@ def main():
 
     if not Path(args.ckpt).is_file():
         parser.error(
-            "Supply a trained local checkpoint with --ckpt or use agent_tool.py in UIA mode"
+            "Restore weights/micro_grounder_v3.pt, supply --ckpt, or use agent_tool.py in UIA mode"
         )
     engine = LocalGrounderEngine(args.ckpt)
 

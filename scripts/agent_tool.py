@@ -1,4 +1,4 @@
-"""Local desktop framework. No pretrained weights or task definitions are bundled."""
+"""Windows desktop runtime with UI Automation and the bundled MicroGrounder v3 model."""
 
 import argparse
 import base64
@@ -15,12 +15,16 @@ import torch
 import win32gui
 import win32process
 from collect_uia_data import walk_uia_elements
-from infer_client import LocalGrounderEngine, grab_screen, try_uia_fast_path
+from infer_client import (
+    DEFAULT_CKPT,
+    LocalGrounderEngine,
+    grab_screen,
+    try_uia_fast_path,
+)
 from PIL import Image
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent
-DEFAULT_CKPT = PROJECT_DIR / "checkpoints" / "micro_grounder_best.pt"
 DEFAULT_DATA_JSONL = PROJECT_DIR / "data" / "raw" / "uia_samples.jsonl"
 
 
@@ -130,7 +134,7 @@ class AgentRuntime:
                     "status": "missing_checkpoint",
                     "coord_px": None,
                     "coord_norm": None,
-                    "error": "Train the model locally or supply --ckpt",
+                    "error": "Restore weights/micro_grounder_v3.pt or supply --ckpt",
                 }
             else:
                 res = {
